@@ -1,0 +1,17 @@
+# Build output
+build/
+*.o
+*.d
+*.elf
+*.bin
+*.map
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Generated dumps / extracted assets
+extracted/
+nor_dump.bin
+mcu_fw.bin
