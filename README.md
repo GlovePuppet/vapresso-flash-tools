@@ -28,7 +28,7 @@ firmware, so the whole device can be backed up and restored.
 | **Flash** | Puya **P25D64SH**, 64 Mbit (**8 MiB**), JEDEC ID `85 60 17`, 3-byte addressing, SPI mode 3, 256-byte page program. |
 | **LCD controller** | 4-wire SPI TFT controller, write-only (panel SDA is not wired to MISO, so its ID register cannot be read).  Controller RAM is **128×160** (10-column offset); visible glass is **108×160**.  The stock init table (`0x080055dc`) uses the ST77xx MIPI command subset with vendor-extended banks (`0xFF 0xA5` unlock, paired `0x70–0x7F`/`0xA0–0xAF` trims) — the register layout matches a NewVision NV3007-class controller.  Exact part is not confirmed. |
 | **LCD resolution** | **108×160** RGB565, portrait by default (`MADCTL 0xC0`); 160×108 in landscape; RGB565 big-endian pixels. |
-| **Debug port** | SWD on the USB-C connector (CC2 = SWCLK, SBU2 = SWDIO), see below. |
+| **Debug port** | SWD on the USB-C connector (SBU2 / B8 = SWCLK, SBU1 / A8 = SWDIO), see below. |
 
 ### Firmware SDK
 
@@ -42,9 +42,10 @@ same registers directly and needs no CMSIS pack.
 
 ### Credit
 
-The SWD access used here exists because the **CC pins on the USB-C connector
-carry SWD**.  Credit for discovering and documenting this on similar boards
-goes to schlae and the [**VapeRE**](https://github.com/schlae/VapeRE) project
+The SWD access used here follows the discovery that the USB-C connector can
+carry SWD on its sideband pins (documented as the CC pins being used for SWD
+on similar boards).  Credit for discovering and documenting this goes to
+schlae and the [**VapeRE**](https://github.com/schlae/VapeRE) project
 (<https://github.com/schlae/VapeRE>).
 
 ### Confirmed IO / pin allocations
@@ -67,10 +68,10 @@ goes to schlae and the [**VapeRE**](https://github.com/schlae/VapeRE) project
 | Power hold | PF1 | GPIO, driven high |
 | Charger / board control | PA12 | GPIO output, low |
 | NTC measurement power gate | PB6 | GPIO output, low |
-| SWDIO | PA13 | SWD (kept in AF mode by the stock firmware), routed to USB-C |
-| SWCLK | PA14 | SWD (kept in AF mode by the stock firmware), routed to USB-C |
-| USB-C CC2 (adapter B5) | — | Target SWCLK |
-| USB-C SBU2 (adapter A8) | — | Target SWDIO |
+| SWDIO | PA13 | SWD (kept in AF mode by the stock firmware), routed to USB-C SBU1 (A8) |
+| SWCLK | PA14 | SWD (kept in AF mode by the stock firmware), routed to USB-C SBU2 (B8) |
+| USB-C SBU1 (adapter A8) | — | Target SWDIO |
+| USB-C SBU2 (adapter B8) | — | Target SWCLK |
 
 SPI1 is shared between the NOR and the LCD by switching the pin set
 (`bus_nor()` / `bus_lcd()`); only one device drives the clock/data lines at a
@@ -164,8 +165,8 @@ and wire:
 | Pico pin | Adapter pin | Target signal |
 |---|---|---|
 | `GND` | `GND` | Target GND |
-| `GP2` | `B5` (CC2) | Target SWCLK |
-| `GP3` | `A8` (SBU2) | Target SWDIO |
+| `GP2` | `B8` (SBU2) | Target SWCLK |
+| `GP3` | `A8` (SBU1) | Target SWDIO |
 
 Notes:
 
@@ -177,9 +178,9 @@ Notes:
   `./vtool.py --diag` first to confirm the probe is seen; the MCU is a
   CS32F031 clone, so pyOCD's generic `cortex_m` target is used (no CMSIS
   pack is needed).
-- The target's GND and SWD pins are usually exposed through the USB-C CC/SBU
-  pins and shield; if your board is different, re-check the CC/SBU mapping
-  before connecting the probe.
+- The target's GND and SWD pins are exposed through the USB-C SBU1/SBU2 pins
+  and shield; if your board is different, re-check the SBU mapping before
+  connecting the probe.
 
 ## Running the flash tools
 
